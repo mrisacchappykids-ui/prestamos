@@ -1,0 +1,1809 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Préstamos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f3ef;
+      --surface: #ffffff;
+      --surface2: #f9f8f5;
+      --border: #e5e3dc;
+      --border2: #d0cdc4;
+      --text: #1c1b18;
+      --text2: #6b6860;
+      --text3: #9c9a94;
+      --accent: #1a4fd6;
+      --accent-light: #e8eefb;
+      --accent-dark: #1240b5;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #86efac;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fca5a5;
+      --warning: #92400e;
+      --warning-bg: #fffbeb;
+      --warning-border: #fcd34d;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --radius-lg: 16px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.05);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+    .app-wrapper { max-width: 1120px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+    /* HEADER */
+    .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 2rem; gap: 1rem; flex-wrap: wrap; }
+    .header-brand { display: flex; align-items: center; gap: 14px; }
+    .brand-icon { width: 44px; height: 44px; background: var(--accent); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .brand-icon svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .brand-text h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-text p { font-size: 12px; color: var(--text3); margin-top: 1px; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 4px; }
+
+    /* BUTTONS */
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius-sm); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border2); background: var(--surface); color: var(--text); transition: all 0.15s ease; white-space: nowrap; line-height: 1; }
+    .btn:hover { background: var(--surface2); }
+    .btn:active { transform: scale(0.98); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-xs { padding: 4px 9px; font-size: 11px; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-success:hover { background: #166534; }
+    .btn-green { background: #1d6f42; color: #fff; border-color: #1d6f42; }
+    .btn-green:hover { background: #155233; }
+    .btn-outline-danger { background: transparent; border-color: var(--danger-border); color: var(--danger); }
+    .btn-outline-danger:hover { background: var(--danger-bg); }
+    .btn-outline-success { background: transparent; border-color: var(--success-border); color: var(--success); }
+    .btn-outline-success:hover { background: var(--success-bg); }
+    .btn-outline-warn { background: transparent; border-color: var(--warning-border); color: var(--warning); }
+    .btn-outline-warn:hover { background: var(--warning-bg); }
+    .btn-outline-accent { background: transparent; border-color: #93c5fd; color: var(--accent); }
+    .btn-outline-accent:hover { background: var(--accent-light); }
+    .btn-outline-info { background: transparent; border-color: #c4b5fd; color: #6d28d9; }
+    .btn-outline-info:hover { background: #f5f3ff; }
+
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 2rem; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.25rem; box-shadow: var(--shadow); transition: box-shadow 0.2s; }
+    .stat-card:hover { box-shadow: var(--shadow-md); }
+    .stat-label { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .stat-val { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .stat-val.danger { color: var(--danger); }
+    .stat-val.success { color: var(--success); }
+    .stat-trend { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+    /* TABS */
+    .tabs-bar { display: flex; gap: 2px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px; margin-bottom: 1.5rem; width: fit-content; }
+    .tab-btn { padding: 7px 18px; border-radius: calc(var(--radius) - 2px); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--text2); transition: all 0.15s; }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+    .tab-content { display: none; animation: fadeUp 0.2s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* FILTER */
+    .filter-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 1rem; display: flex; gap: 8px; align-items: center; }
+    .filter-search { flex: 1; display: flex; align-items: center; gap: 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 12px; }
+    .filter-search svg { width: 14px; height: 14px; stroke: var(--text3); flex-shrink: 0; }
+    .filter-search input { border: none; background: transparent; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; color: var(--text); outline: none; width: 100%; }
+    .filter-search input::placeholder { color: var(--text3); }
+
+    /* TABLE */
+    .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); }
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th { background: var(--surface2); border-bottom: 1px solid var(--border); padding: 11px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.1s; }
+    tbody tr:hover { background: var(--surface2); }
+    tbody tr.hidden { display: none; }
+    .td-name { font-weight: 500; }
+    .td-mono { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; }
+    .td-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+
+    /* BADGES */
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; border: 1px solid transparent; }
+    .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+    .badge-active { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+    .badge-active::before { background: #f59e0b; }
+    .badge-closed { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .badge-closed::before { background: #22c55e; }
+
+    /* EMPTY */
+    .empty-state { padding: 3rem 2rem; text-align: center; color: var(--text3); font-size: 13px; }
+    .empty-icon { font-size: 28px; margin-bottom: 8px; opacity: 0.5; }
+
+    /* OVERLAY / MODAL */
+    .overlay { position: fixed; inset: 0; background: rgba(28,27,24,0.55); backdrop-filter: blur(4px); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; animation: overlayIn 0.2s ease; }
+    @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal { background: var(--surface); border-radius: var(--radius-lg); width: 100%; max-width: 500px; max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow-lg); border: 1px solid var(--border); animation: modalIn 0.25s cubic-bezier(0.34,1.56,0.64,1); }
+    .modal-wide { max-width: 640px; }
+    @keyframes modalIn { from { transform: scale(0.92) translateY(16px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 1.5rem 0; margin-bottom: 1.25rem; }
+    .modal-header h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+    .modal-body { padding: 0 1.5rem 1.5rem; }
+    .modal-close { width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--surface2); color: var(--text2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; transition: background 0.15s; }
+    .modal-close:hover { background: var(--border); }
+
+    /* CONFIRM MODAL */
+    .confirm-modal { max-width: 400px; }
+    .confirm-icon { font-size: 36px; text-align: center; margin-bottom: 12px; }
+    .confirm-title { font-size: 16px; font-weight: 600; text-align: center; margin-bottom: 6px; }
+    .confirm-desc { font-size: 13px; color: var(--text2); text-align: center; margin-bottom: 1.5rem; line-height: 1.6; }
+
+    /* FORM */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .form-group:last-child { margin-bottom: 0; }
+    .form-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; }
+    .form-control { padding: 9px 12px; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; color: var(--text); background: var(--surface2); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,79,214,0.12); background: var(--surface); }
+    .form-control.error { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(185,28,28,0.1); }
+    textarea.form-control { resize: vertical; min-height: 80px; }
+    .form-row { display: flex; gap: 8px; margin-top: 4px; }
+    .form-row .btn { flex: 1; justify-content: center; }
+    .form-hint { font-size: 11px; color: var(--text3); }
+    .form-hint.danger { color: var(--danger); }
+
+    /* PREVIEW */
+    .loan-preview { background: var(--accent-light); border: 1px solid #93c5fd; border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; display: none; }
+    .loan-preview.show { display: block; }
+    .loan-preview-title { font-size: 10px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+    .loan-preview-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .loan-preview-item .lbl { font-size: 10px; color: var(--accent); opacity: 0.8; }
+    .loan-preview-item .val { font-size: 13px; font-weight: 600; color: var(--accent-dark); font-family: 'Plus Jakarta Sans', sans-serif; }
+
+    /* DETAIL */
+    .detail-info-box { background: var(--accent-light); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 1rem; border-left: 3px solid var(--accent); }
+    .detail-info-box .lbl { font-size: 10px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; }
+    .detail-info-box .val { font-size: 17px; font-weight: 600; color: var(--accent-dark); }
+    .detail-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+    .detail-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 13px; }
+    .detail-card .lbl { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+    .detail-card .val { font-size: 15px; font-weight: 600; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .detail-card .val.danger { color: var(--danger); }
+    .detail-total-box { background: var(--accent); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 1rem; color: white; }
+    .detail-total-box .lbl { font-size: 10px; font-weight: 600; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+    .detail-total-box .val { font-size: 26px; font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.02em; }
+    .detail-total-box .sub { font-size: 11px; opacity: 0.65; margin-top: 5px; }
+
+    /* PROGRESS */
+    .progress-section { margin-bottom: 1rem; }
+    .progress-header { display: flex; justify-content: space-between; margin-bottom: 7px; font-size: 12px; }
+    .progress-header span:first-child { color: var(--text2); font-weight: 500; }
+    .progress-header span:last-child { color: var(--success); font-weight: 600; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .progress-track { height: 8px; background: var(--border); border-radius: 8px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--success); border-radius: 8px; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+    .progress-footer { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-top: 5px; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+    /* HISTORY */
+    .section-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+    .history-table-wrap { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .history-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .history-table th { background: var(--bg); padding: 8px 12px; text-align: left; font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); }
+    .history-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .history-table tr:last-child td { border-bottom: none; }
+    .history-empty { padding: 1.5rem; text-align: center; color: var(--text3); font-size: 12px; }
+
+    /* NOTIFICATIONS */
+    @keyframes notifIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes notifOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(120%); opacity: 0; } }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .detail-cards, .form-grid, .loan-preview-grid { grid-template-columns: 1fr; }
+      .tabs-bar { width: 100%; }
+      .tab-btn { flex: 1; text-align: center; padding: 7px 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6 8h4M6 11h6"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>Control de Préstamos</h1>
+        <p>Gestiona tus préstamos de manera eficiente</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary btn-sm" id="btn-new-loan">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Nuevo préstamo
+      </button>
+      <button class="btn btn-green btn-sm" id="btn-export-excel">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Exportar Excel
+      </button>
+    </div>
+  </div>
+
+ <!-- STATS (dinámicas) -->
+<div class="stats-grid">
+
+  <div class="stat-card">
+    <div class="stat-label">Total préstamos</div>
+    <div class="stat-val" id="stat-total">0</div>
+    <div class="stat-trend" id="stat-total-sub">
+      0 activos · 0 cobrados
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Monto total prestado</div>
+    <div class="stat-val" id="stat-monto">$ 0</div>
+    <div class="stat-trend">
+      capital original acumulado
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Pendiente de cobro</div>
+    <div class="stat-val danger" id="stat-pendiente">$ 0</div>
+    <div class="stat-trend">
+      capital + interés activos
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Capital recuperado</div>
+    <div class="stat-val success" id="stat-cobrado">$ 0</div>
+    <div class="stat-trend">
+      de préstamos cobrados
+    </div>
+  </div>
+
+  <!-- NUEVAS TARJETAS -->
+
+  <div class="stat-card">
+    <div class="stat-label">Intereses pendientes</div>
+    <div class="stat-val warning" id="stat-intereses">$ 0</div>
+    <div class="stat-trend">
+      intereses por cobrar
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Ganancia generada</div>
+    <div class="stat-val success" id="stat-ganancias">$ 0</div>
+    <div class="stat-trend">
+      intereses recuperados
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">% recuperado</div>
+    <div class="stat-val" id="stat-porcentaje">0%</div>
+    <div class="stat-trend">
+      capital recuperado
+    </div>
+  </div>
+
+</div>
+
+  <!-- TABS -->
+  <div class="tabs-bar">
+    <button class="tab-btn active" data-tab="active-loans">Préstamos activos</button>
+    <button class="tab-btn" data-tab="closed-loans">Cobrados</button>
+    <button class="tab-btn" data-tab="deleted-loans">Eliminados</button>
+  </div>
+
+  <!-- TAB: ACTIVOS -->
+  <div id="active-loans" class="tab-content active">
+    <div class="filter-bar">
+      <div class="filter-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search-active" placeholder="Buscar por nombre...">
+      </div>
+      <button class="btn btn-sm btn-outline-danger" id="clear-active" style="display:none">Limpiar</button>
+    </div>
+    <div class="table-card">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Deudor</th><th>Capital original</th><th>Saldo capital</th>
+              <th>Interés pendiente</th><th>Total a cobrar</th><th>Próx. mora</th>
+              <th>Estado</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-active"></tbody>
+        </table>
+      </div>
+      <div id="no-active" class="empty-state"><div class="empty-icon">📋</div>No hay préstamos activos aún</div>
+    </div>
+  </div>
+
+  <!-- TAB: COBRADOS -->
+  <div id="closed-loans" class="tab-content">
+    <div class="filter-bar">
+      <div class="filter-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search-closed" placeholder="Buscar por nombre...">
+      </div>
+      <button class="btn btn-sm btn-outline-danger" id="clear-closed" style="display:none">Limpiar</button>
+    </div>
+    <div class="table-card">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Nombre</th><th>Capital original</th><th>Total cobrado</th><th>Fecha préstamo</th><th>Fecha cierre</th><th>Estado</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="tbody-closed"></tbody>
+        </table>
+      </div>
+      <div id="no-closed" class="empty-state"><div class="empty-icon">✅</div>No hay préstamos cobrados aún</div>
+    </div>
+  </div>
+
+  <!-- TAB: ELIMINADOS -->
+  <div id="deleted-loans" class="tab-content">
+    <div class="filter-bar">
+      <div class="filter-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search-deleted" placeholder="Buscar por nombre...">
+      </div>
+      <button class="btn btn-sm btn-outline-danger" id="clear-deleted" style="display:none">Limpiar</button>
+    </div>
+    <div class="table-card">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Nombre</th><th>Monto</th><th>Fecha préstamo</th><th>Razón</th><th>Fecha eliminación</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="tbody-deleted"></tbody>
+        </table>
+      </div>
+      <div id="no-deleted" class="empty-state"><div class="empty-icon">🗑️</div>No hay préstamos eliminados aún</div>
+    </div>
+  </div>
+</div>
+<!-- RESUMEN FINANCIERO -->
+
+<div class="table-card" style="margin-top:25px;">
+
+  <div style="padding:25px;">
+
+    <div style="
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:25px;
+      flex-wrap:wrap;
+      gap:10px;
+    ">
+
+      <h2 style="
+        margin:0;
+        font-size:1.3rem;
+      ">
+        📈 Resumen financiero
+      </h2>
+
+      <span style="
+        opacity:.7;
+        font-size:.9rem;
+      ">
+        análisis general de cartera
+      </span>
+
+    </div>
+
+    <div style="
+      max-width:500px;
+      margin:auto;
+    ">
+
+      <canvas
+        id="financeChart"
+        style="max-height:300px;">
+      </canvas>
+
+    </div>
+
+  </div>
+
+</div>
+<!-- MODAL NUEVO PRÉSTAMO -->
+<div id="loan-modal" class="overlay" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Nuevo préstamo</h2>
+      <button class="modal-close" id="ln-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Nombre *</label><input type="text" id="ln-name" class="form-control" placeholder="Nombre del deudor"></div>
+        <div class="form-group"><label class="form-label">Apellido *</label><input type="text" id="ln-lastname" class="form-control" placeholder="Apellido"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Monto prestado *</label>
+          <input type="number" id="ln-amount" class="form-control" placeholder="Ej: 5000000" step="1" min="1">
+          <span class="form-hint" id="ln-amount-hint"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tasa de interés (%)</label>
+          <input type="number" id="ln-interest" class="form-control" placeholder="0" step="0.01" min="0" value="0">
+          <span class="form-hint">sobre el capital, por período</span>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Período *</label>
+          <select id="ln-period" class="form-control">
+            <option value="">Selecciona...</option>
+            <option value="15">15 días</option>
+            <option value="30">30 días (1 mes)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha del préstamo *</label>
+          <input type="date" id="ln-date" class="form-control">
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Nota (opcional)</label><textarea id="ln-note" class="form-control" placeholder="Agrega una nota..."></textarea></div>
+      <!-- Vista previa dinámica -->
+      <div class="loan-preview" id="ln-preview">
+        <div class="loan-preview-title">Vista previa del préstamo</div>
+        <div class="loan-preview-grid">
+          <div class="loan-preview-item"><div class="lbl">Capital</div><div class="val" id="prev-capital">—</div></div>
+          <div class="loan-preview-item"><div class="lbl">Interés inicial</div><div class="val" id="prev-interes">—</div></div>
+          <div class="loan-preview-item"><div class="lbl">Total a cobrar</div><div class="val" id="prev-total">—</div></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <button id="ln-submit" class="btn btn-primary">Crear préstamo</button>
+        <button id="ln-cancel" class="btn">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   MODELO DE DATOS CENTRAL + PERSISTENCIA
+══════════════════════════════════════════ */
+const STORAGE_KEY = 'prestamos_app_v2';
+
+const SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyh-R5QPX96m_A8CAMMtPGBzSF7es8SD0LczXaSRPmbdRGvsH4K6IQnK5aSBz2GN8Fv/exec";
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+
+  return {
+    loans: [],
+    nextId: 1
+  };
+}
+
+function saveState() {
+
+  try {
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(state)
+    );
+
+  } catch(e) {}
+
+}
+async function syncLoanToSheets(loan) {
+
+  try {
+
+    const response = await fetch(
+      SHEETS_API_URL,
+      {
+
+        method: "POST",
+
+        body: JSON.stringify({
+
+          action: "sync",
+
+          loan
+
+        })
+
+      }
+    );
+
+    const result = await response.json();
+
+    console.log(
+      "Sincronizado:",
+      result
+    );
+
+  } catch(error) {
+
+    console.error(
+      "Error sincronizando con Sheets:",
+      error
+    );
+
+  }
+
+}
+
+async function loadFromSheets() {
+
+  try {
+
+    const response = await fetch(SHEETS_API_URL);
+
+    const data = await response.json();
+
+    if (data.loans) {
+
+      state.loans = data.loans;
+
+      // Calcular siguiente ID
+      const ids = state.loans
+        .map(l => Number(l.id))
+        .filter(id => !isNaN(id));
+
+      state.nextId = ids.length
+        ? Math.max(...ids) + 1
+        : 1;
+
+      saveState();
+
+    }
+
+    renderAll();
+
+    console.log(
+      "Datos cargados desde Sheets"
+    );
+
+  } catch(error) {
+
+    console.error(
+      "Error cargando desde Sheets:",
+      error
+    );
+
+    // fallback local
+    renderAll();
+
+  }
+
+}
+let state = loadState();
+
+loadFromSheets();
+
+// Sincronización automática cada 10 segundos
+setInterval(() => {
+
+  loadFromSheets();
+
+}, 10000);//Aqui esta el tiempo en que se actualiza cada 10 segundos, puedes cambiarlo a tu preferencia
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+function cop(n) {
+  const rounded = Math.round(n);
+  if (rounded === 0) return '$ 0';
+  return '$ ' + rounded.toLocaleString('es-CO');
+}
+
+// Robusta conversión de string COP a número (maneja 5.000.000,50 → 5000000.5)
+function parseCOP(str) {
+  if (typeof str === 'number') return str;
+  const cleaned = String(str)
+    .replace(/\$/g, '')        // Quita $
+    .replace(/\s/g, '')        // Quita espacios
+    .replace(/\.(?=\d{3}(?:\.|,|$))/g, '')  // Quita puntos de miles (regex lookhead)
+    .replace(',', '.')         // Convierte coma decimal a punto
+  ;
+  return parseFloat(cleaned) || 0;
+}
+function fmtDate(dateStr) {
+
+  if (!dateStr) return '—';
+
+  // 🔥 limpieza por si viene basura tipo /05/2026 o texto mezclado
+  const clean = String(dateStr).trim();
+
+  const d = new Date(clean);
+
+  if (isNaN(d.getTime())) {
+    console.warn('Fecha inválida recibida:', dateStr);
+    return 'Fecha inválida';
+  }
+
+  return d.toLocaleDateString('es-CO', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+}
+
+function diasParaMora(fecha) {
+
+  if (!fecha) return null;
+
+  const hoy = new Date();
+
+  const vencimiento = new Date(fecha);
+
+  if (isNaN(vencimiento.getTime())) {
+    return null;
+  }
+
+  hoy.setHours(0,0,0,0);
+
+  vencimiento.setHours(0,0,0,0);
+
+  return Math.floor(
+    (vencimiento - hoy) /
+    (1000 * 60 * 60 * 24)
+  );
+
+}
+
+/* ══════════════════════════════════════════
+   ESTADÍSTICAS DINÁMICAS
+══════════════════════════════════════════ */
+function updateStats() {
+
+  const activos = state.loans.filter(
+    l => l.status === 'active'
+  );
+
+  const cobrados = state.loans.filter(
+    l => l.status === 'closed'
+  );
+
+  const todos = state.loans.filter(
+    l => l.status !== 'deleted'
+  );
+
+  // Totales
+  const montoTotal = todos.reduce(
+    (s, l) => s + Number(l.capitalOriginal || 0),
+    0
+  );
+
+  const capitalPendiente = activos.reduce(
+    (s, l) => s + Number(l.saldoCapital || 0),
+    0
+  );
+
+  const interesesPendientes = activos.reduce(
+    (s, l) => s + Number(l.interesPendiente || 0),
+    0
+  );
+
+  const pendienteTotal =
+    capitalPendiente +
+    interesesPendientes;
+
+  // Total cobrado
+  const cobradoTotal = cobrados.reduce(
+    (s, l) => {
+
+      const pagos = l.pagos || [];
+
+      const totalPagado = pagos.reduce(
+        (sp, p) => sp + Number(p.valor || 0),
+        0
+      );
+
+      return s + totalPagado;
+
+    },
+    0
+  );
+
+  // Ganancia estimada
+  const gananciaTotal = cobrados.reduce(
+    (s, l) => {
+
+      const pagos = l.pagos || [];
+
+      const totalPagado = pagos.reduce(
+        (sp, p) => sp + Number(p.valor || 0),
+        0
+      );
+
+      return s + (
+        totalPagado -
+        Number(l.capitalOriginal || 0)
+      );
+
+    },
+    0
+  );
+
+  // Porcentaje recuperado
+  const porcentajeRecuperado =
+    montoTotal > 0
+      ? ((cobradoTotal / montoTotal) * 100).toFixed(1)
+      : 0;
+
+  // Render
+  document.getElementById('stat-total').textContent =
+    todos.length;
+
+  document.getElementById('stat-total-sub').textContent =
+    `${activos.length} activos · ${cobrados.length} cobrados`;
+
+  document.getElementById('stat-monto').textContent =
+    cop(montoTotal);
+
+  document.getElementById('stat-pendiente').textContent =
+    cop(pendienteTotal);
+
+  document.getElementById('stat-cobrado').textContent =
+    cop(cobradoTotal);
+
+  // Nuevas métricas
+  const interesesEl =
+    document.getElementById('stat-intereses');
+
+  if (interesesEl) {
+
+    interesesEl.textContent =
+      cop(interesesPendientes);
+
+  }
+
+  const gananciasEl =
+    document.getElementById('stat-ganancias');
+
+  if (gananciasEl) {
+
+    gananciasEl.textContent =
+      cop(gananciaTotal);
+
+  }
+
+  const porcentajeEl =
+    document.getElementById('stat-porcentaje');
+
+  if (porcentajeEl) {
+
+    porcentajeEl.textContent =
+      `${porcentajeRecuperado}%`;
+
+  }
+
+}
+/* ══════════════════════════════════════════
+   RENDER TABLAS
+══════════════════════════════════════════ */
+let financeChart = null;
+function renderAll() {
+  updateLoanStatus();
+  renderActive();
+  renderClosed();
+  renderDeleted();
+  updateStats();
+  renderFinanceChart();
+}
+function updateLoanStatus() {
+
+  const hoy = new Date();
+
+  state.loans.forEach(loan => {
+
+    // solo activos
+    if (loan.status !== 'active') return;
+
+    // sin fecha
+    if (!loan.proximaMora) return;
+
+    const fechaMora =
+      new Date(loan.proximaMora);
+
+    // días vencidos
+    const diffDias =
+      Math.floor(
+        (hoy - fechaMora) /
+        (1000 * 60 * 60 * 24)
+      );
+
+    // detectar mora
+    if (diffDias > 0) {
+
+      loan.enMora = true;
+
+      loan.diasMora = diffDias;
+
+      // período del préstamo
+      const periodo =
+        Number(loan.periodo || 30);
+
+      // cuántos períodos vencieron
+      const periodosVencidos =
+        Math.floor(diffDias / periodo) + 1;
+
+      // interés por período
+      const interesPorPeriodo =
+        Number(loan.capitalOriginal || 0) *
+        (
+          Number(loan.interesRate || 0) / 100
+        );
+
+      // interés acumulado SIMPLE
+      loan.interesPendiente =
+        interesPorPeriodo *
+        periodosVencidos;
+
+    } else {
+
+      loan.enMora = false;
+
+      loan.diasMora = 0;
+
+    }
+
+  });
+
+}
+function renderActive() {
+  const tb = document.getElementById('tbody-active');
+  tb.innerHTML = '';
+  const loans = state.loans.filter(l => l.status === 'active');
+  if (loans.length === 0) {
+    document.getElementById('no-active').style.display = 'block';
+  } else {
+    document.getElementById('no-active').style.display = 'none';
+    loans.forEach(l => tb.appendChild(buildActiveRow(l)));
+  }
+}
+
+function renderClosed() {
+  const tb = document.getElementById('tbody-closed');
+  tb.innerHTML = '';
+  const loans = state.loans.filter(l => l.status === 'closed');
+  if (loans.length === 0) {
+    document.getElementById('no-closed').style.display = 'block';
+  } else {
+    document.getElementById('no-closed').style.display = 'none';
+    loans.forEach(l => tb.appendChild(buildClosedRow(l)));
+  }
+}
+
+function renderDeleted() {
+  const tb = document.getElementById('tbody-deleted');
+  tb.innerHTML = '';
+  const loans = state.loans.filter(l => l.status === 'deleted');
+  if (loans.length === 0) {
+    document.getElementById('no-deleted').style.display = 'block';
+  } else {
+    document.getElementById('no-deleted').style.display = 'none';
+    loans.forEach(l => tb.appendChild(buildDeletedRow(l)));
+  }
+}
+
+function buildActiveRow(l) {
+  const tr   = document.createElement('tr');
+  tr.className    = 'loan-row-active';
+  tr.dataset.name = l.deudor;
+  tr.dataset.id   = l.id;
+  const total = l.saldoCapital + l.interesPendiente;
+  const dias  = diasParaMora(l.proximaMora);
+  const moraStyle = dias !== null && dias <= 3 ? 'color:var(--danger);font-weight:600' : '';
+  const moraExtra = dias !== null ? ` <span style="font-size:10px;color:var(--text3)">(${dias}d)</span>` : '';
+  const estadoColor = total <= 0 ? 'color:var(--success)' : '';
+  tr.innerHTML = `
+    <td class="td-name">${l.deudor}</td>
+    <td class="td-mono">${cop(l.capitalOriginal)}</td>
+    <td class="td-mono">${cop(l.saldoCapital)}</td>
+    <td class="td-mono" style="color:#d97706">${cop(l.interesPendiente)}</td>
+    <td class="td-mono" style="font-weight:600;${estadoColor}">${cop(total)}</td>
+    <td style="${moraStyle}">${fmtDate(l.proximaMora)}${moraExtra}</td>
+    <td>
+  ${
+    l.enMora
+
+      ? `
+        <span class="badge badge-danger">
+          En mora (${l.diasMora} días)
+        </span>
+      `
+
+      : `
+        <span class="badge badge-active">
+          Activo
+        </span>
+      `
+  }
+</td>
+    <td class="td-actions">
+      <button class="btn btn-xs btn-outline-success abono-btn">Abono</button>
+      <button class="btn btn-xs btn-outline-accent detalle-btn">Detalles</button>
+      <button class="btn btn-xs btn-outline-info cobrar-btn">Cobrado</button>
+      <button class="btn btn-xs btn-outline-danger eliminar-btn">Eliminar</button>
+    </td>`;
+  return tr;
+}
+
+function buildClosedRow(l) {
+  const tr = document.createElement('tr');
+  tr.className    = 'loan-row-closed';
+  tr.dataset.name = l.deudor;
+  tr.dataset.id   = l.id;
+  const totalPagado = l.pagos.reduce((s,p) => s + p.valor, 0);
+  tr.innerHTML = `
+    <td class="td-name">${l.deudor}</td>
+    <td class="td-mono">${cop(l.capitalOriginal)}</td>
+    <td class="td-mono" style="color:var(--success)">${cop(totalPagado)}</td>
+    <td>${fmtDate(l.fechaPrestamo)}</td>
+    <td>${fmtDate(l.fechaCierre) || '—'}</td>
+    <td><span class="badge badge-closed">Cobrado</span></td>
+    <td class="td-actions">
+      <button class="btn btn-xs btn-outline-warn retornar-btn">Retornar</button>
+      <button class="btn btn-xs btn-outline-danger eliminar-btn">Eliminar</button>
+    </td>`;
+  return tr;
+}
+
+function buildDeletedRow(l) {
+  const tr = document.createElement('tr');
+  tr.className    = 'loan-row-deleted';
+  tr.dataset.name = l.deudor;
+  tr.dataset.id   = l.id;
+  tr.innerHTML = `
+    <td class="td-name">${l.deudor}</td>
+    <td class="td-mono">${cop(l.capitalOriginal)}</td>
+    <td>${fmtDate(l.fechaPrestamo)}</td>
+    <td style="color:var(--text3);font-size:12px">${l.razon || 'Eliminado por usuario'}</td>
+    <td style="color:var(--text3);font-size:12px">${fmtDate(l.fechaEliminacion)}</td>
+    <td class="td-actions"><button class="btn btn-xs btn-primary restaurar-btn">Restaurar</button></td>`;
+  return tr;
+}
+
+/* ══════════════════════════════════════════
+   TABS
+══════════════════════════════════════════ */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById(this.dataset.tab).classList.add('active');
+  });
+});
+
+/* ══════════════════════════════════════════
+   FILTROS
+══════════════════════════════════════════ */
+function setupFilter(inputId, clearId, rowSelector, noId) {
+  const input = document.getElementById(inputId);
+  const clear = document.getElementById(clearId);
+  const noRes = document.getElementById(noId);
+  input.addEventListener('input', function() {
+    const term = this.value.toLowerCase().trim();
+    clear.style.display = term.length > 0 ? 'inline-flex' : 'none';
+    let visible = 0;
+    document.querySelectorAll(rowSelector).forEach(row => {
+      const match = row.dataset.name.toLowerCase().includes(term);
+      row.classList.toggle('hidden', !match);
+      if (match) visible++;
+    });
+    const total = document.querySelectorAll(rowSelector).length;
+    noRes.style.display = (total === 0 || visible === 0) ? 'block' : 'none';
+    if (total === 0) noRes.querySelector && (noRes.textContent = noRes.textContent);
+  });
+  clear.addEventListener('click', () => {
+    input.value = ''; clear.style.display = 'none';
+    document.querySelectorAll(rowSelector).forEach(r => r.classList.remove('hidden'));
+    const total = document.querySelectorAll(rowSelector).length;
+    noRes.style.display = total === 0 ? 'block' : 'none';
+    input.focus();
+  });
+}
+setupFilter('search-active',  'clear-active',  '.loan-row-active',  'no-active');
+setupFilter('search-closed',  'clear-closed',  '.loan-row-closed',  'no-closed');
+setupFilter('search-deleted', 'clear-deleted', '.loan-row-deleted', 'no-deleted');
+
+/* ══════════════════════════════════════════
+   NOTIFICACIONES
+══════════════════════════════════════════ */
+function notify(msg, type) {
+  const colors = { success:'#15803d', danger:'#b91c1c', warn:'#92400e', info:'#1a4fd6' };
+  const bg = colors[type] || colors.success;
+  const n = document.createElement('div');
+  n.textContent = msg;
+  n.style.cssText = `position:fixed;top:20px;right:20px;background:${bg};color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;z-index:9999;animation:notifIn .3s ease-out;box-shadow:0 4px 16px rgba(0,0,0,.18);font-family:'Plus Jakarta Sans',sans-serif;max-width:300px;line-height:1.4;`;
+  document.body.appendChild(n);
+  setTimeout(() => { n.style.animation='notifOut .3s ease-out forwards'; setTimeout(()=>n.remove(),300); }, 3200);
+}
+
+/* ══════════════════════════════════════════
+   MODAL CONFIRMACIÓN GENÉRICO
+══════════════════════════════════════════ */
+function showConfirm({ icon, title, desc, confirmLabel, confirmClass, onConfirm }) {
+  const div = document.createElement('div');
+  div.className = 'overlay';
+  div.innerHTML = `
+    <div class="modal confirm-modal">
+      <div class="modal-body" style="padding:1.75rem 1.5rem">
+        <div class="confirm-icon">${icon}</div>
+        <div class="confirm-title">${title}</div>
+        <div class="confirm-desc">${desc}</div>
+        <div class="form-row">
+          <button class="btn ${confirmClass||'btn-outline-danger'}" id="conf-yes">${confirmLabel||'Confirmar'}</button>
+          <button class="btn" id="conf-no">Cancelar</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(div);
+  div.querySelector('#conf-yes').onclick = () => { div.remove(); onConfirm(); };
+  div.querySelector('#conf-no').onclick  = () => div.remove();
+  div.addEventListener('click', e => { if (e.target === div) div.remove(); });
+}
+
+/* ══════════════════════════════════════════
+   DELEGACIÓN DE EVENTOS EN TABLAS
+══════════════════════════════════════════ */
+document.addEventListener('click', function(e) {
+  const row = e.target.closest('tr[data-id]');
+  if (!row) return;
+  const id   = parseInt(row.dataset.id);
+  const loan = state.loans.find(l => l.id === id);
+  if (!loan) return;
+
+  if (e.target.classList.contains('abono-btn')) {
+    showAbonoModal(loan);
+  }
+
+  if (e.target.classList.contains('detalle-btn')) {
+    showDetailsModal(loan);
+  }
+
+  if (e.target.classList.contains('cobrar-btn')) {
+    showConfirm({
+      icon: '✅',
+      title: '¿Marcar como cobrado?',
+      desc: `El préstamo de <strong>${loan.deudor}</strong> (${cop(loan.capitalOriginal)}) será movido a "Cobrados". Puedes revertirlo después.`,
+      confirmLabel: 'Sí, marcar cobrado',
+      confirmClass: 'btn-success',
+      onConfirm: () => {
+        const hoy = new Date().toISOString().split('T')[0];
+        const pendiente = loan.saldoCapital + loan.interesPendiente;
+        if (pendiente > 0) {
+          loan.pagos.push({ valor: pendiente, fecha: hoy, tipo: 'Capital + Interés', nota: 'Cierre del préstamo' });
+          loan.saldoCapital = 0;
+          loan.interesPendiente = 0;
+        }
+        loan.status = 'closed';
+        loan.fechaCierre = hoy;
+        saveState();
+        syncLoanToSheets(loan);
+        renderAll();
+        notify(`Préstamo de ${loan.deudor} marcado como cobrado`, 'success');
+      }
+    });
+  }
+
+  if (e.target.classList.contains('eliminar-btn')) {
+    showConfirm({
+      icon: '🗑️',
+      title: '¿Eliminar préstamo?',
+      desc: `El préstamo de <strong>${loan.deudor}</strong> será movido a "Eliminados". Puedes restaurarlo después.`,
+      confirmLabel: 'Eliminar',
+      confirmClass: 'btn-outline-danger',
+      onConfirm: () => {
+        loan.status = 'deleted';
+        loan.fechaEliminacion = new Date().toISOString().split('T')[0];
+        loan.razon = 'Eliminado por usuario';
+
+        saveState(); 
+        syncLoanToSheets(loan);
+        renderAll();
+        notify(`Préstamo de ${loan.deudor} eliminado`, 'danger');
+      }
+    });
+  }
+
+if (e.target.classList.contains('retornar-btn')) {
+
+  // calcular cuánto ha pagado realmente
+  const totalPagado = (loan.pagos || [])
+
+  // ignorar cierre automático
+  .filter(p => p.nota !== 'Cierre del préstamo')
+
+  .reduce(
+    (s, p) => s + Number(p.valor || 0),
+    0
+  );
+  // restaurar saldo
+  loan.saldoCapital = Math.max(
+    0,
+    Number(loan.capitalOriginal) - totalPagado
+  );
+
+  // restaurar interés básico
+  loan.interesPendiente =
+    Number(loan.interesRate || 0) > 0
+      ? loan.saldoCapital *
+        (Number(loan.interesRate) / 100)
+      : 0;
+
+  loan.status = 'active';
+
+  loan.fechaCierre = null;
+
+  saveState();
+
+  syncLoanToSheets(loan);
+
+  renderAll();
+
+  notify(
+    `Préstamo de ${loan.deudor} retornado a activos`,
+    'warn'
+  );
+
+}
+if (e.target.classList.contains('restaurar-btn')) {
+
+  loan.status = 'active';
+
+  loan.fechaEliminacion = null;
+
+  loan.fechaCierre = null;
+
+  loan.razon = null;
+
+  saveState();
+
+  syncLoanToSheets(loan);
+
+  // actualizar memoria visual
+  const index = state.loans.findIndex(
+    l => Number(l.id) === Number(loan.id)
+  );
+
+  if (index !== -1) {
+
+    state.loans[index] = loan;
+
+  }
+
+  renderAll();
+
+  notify(
+    `Préstamo de ${loan.deudor} restaurado`,
+    'success'
+  );
+}
+});
+/* ══════════════════════════════════════════
+   MODAL ABONO
+══════════════════════════════════════════ */
+function showAbonoModal(loan) {
+  const existing = document.getElementById('abono-modal');
+  if (existing) existing.remove();
+  const totalACobrar = loan.saldoCapital + loan.interesPendiente;
+
+  const div = document.createElement('div');
+  div.id = 'abono-modal'; div.className = 'overlay';
+  div.innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Registrar abono</h2>
+        <button class="modal-close" id="ab-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-info-box" style="background:var(--warning-bg);border-color:#f59e0b">
+          <div class="lbl" style="color:var(--warning)">Deudor · Total pendiente</div>
+          <div class="val" style="color:var(--warning)">${loan.deudor}</div>
+          <div style="font-size:12px;color:#92400e;opacity:0.85;margin-top:4px;font-family:'IBM Plex Mono',monospace">
+            Capital: ${cop(loan.saldoCapital)} &nbsp;+&nbsp; Interés: ${cop(loan.interesPendiente)} = <strong>${cop(totalACobrar)}</strong>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Monto a abonar *</label>
+          <input type="number" id="ab-amount" class="form-control" placeholder="0" step="1" min="1">
+          <span class="form-hint" id="ab-hint"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de abono</label>
+          <select id="ab-type" class="form-control">
+            <option value="capital">Capital</option>
+            <option value="interes">Interés</option>
+            <option value="total">Capital + Interés</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha del abono *</label>
+          <input type="date" id="ab-date" class="form-control" value="${new Date().toISOString().split('T')[0]}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nota (opcional)</label>
+          <textarea id="ab-note" class="form-control" placeholder="Agrega una nota..."></textarea>
+        </div>
+        <div class="form-row">
+          <button id="ab-submit" class="btn btn-success">Registrar abono</button>
+          <button id="ab-cancel" class="btn">Cancelar</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(div);
+
+  const amtEl  = document.getElementById('ab-amount');
+  const hint   = document.getElementById('ab-hint');
+  amtEl.addEventListener('input', function() {
+    const v = parseFloat(this.value);
+    if (!v || v <= 0) { hint.textContent = ''; hint.className = 'form-hint'; return; }
+    if (v > totalACobrar) {
+      hint.textContent = `⚠ Supera el total pendiente (${cop(totalACobrar)})`;
+      hint.className = 'form-hint danger';
+    } else {
+      hint.textContent = `Quedaría pendiente: ${cop(totalACobrar - v)}`;
+      hint.className = 'form-hint';
+    }
+  });
+
+  document.getElementById('ab-close').onclick  = () => div.remove();
+  document.getElementById('ab-cancel').onclick = () => div.remove();
+  div.addEventListener('click', e => { if (e.target === div) div.remove(); });
+
+  document.getElementById('ab-submit').onclick = function() {
+    const monto = parseFloat(amtEl.value);
+    const tipo  = document.getElementById('ab-type').value;
+    const fecha = document.getElementById('ab-date').value;
+    const nota  = document.getElementById('ab-note').value.trim();
+    if (!monto || monto <= 0) { notify('El monto debe ser mayor a 0', 'warn'); amtEl.classList.add('error'); return; }
+    if (!fecha)               { notify('Selecciona la fecha del abono', 'warn'); return; }
+    amtEl.classList.remove('error');
+
+    const tipoLabel = tipo==='capital'?'Capital': tipo==='interes'?'Interés':'Capital + Interés';
+    loan.pagos.push({ valor: monto, fecha, tipo: tipoLabel, nota: nota||'Sin nota' });
+
+    if (tipo === 'capital') {
+      loan.saldoCapital = Math.max(0, loan.saldoCapital - monto);
+    } else if (tipo === 'interes') {
+      loan.interesPendiente = Math.max(0, loan.interesPendiente - monto);
+    } else {
+      const restante = Math.max(0, monto - loan.saldoCapital);
+      loan.saldoCapital     = Math.max(0, loan.saldoCapital - monto);
+      loan.interesPendiente = Math.max(0, loan.interesPendiente - restante);
+    }
+
+    // Auto-cerrar si todo está pagado
+    if (loan.saldoCapital === 0 && loan.interesPendiente === 0) {
+      loan.status = 'closed';
+      loan.fechaCierre = fecha;
+      notify(`✅ Préstamo de ${loan.deudor} completamente pagado — movido a Cobrados`, 'success');
+    } else {
+      notify(`Abono de ${cop(monto)} registrado para ${loan.deudor}`, 'success');
+    }
+
+    saveState(); 
+    syncLoanToSheets(loan);
+    renderAll(); div.remove();
+  };
+  setTimeout(() => amtEl && amtEl.focus(), 60);
+}
+
+/* ══════════════════════════════════════════
+   MODAL DETALLES
+══════════════════════════════════════════ */
+function showDetailsModal(loan) {
+  const existing = document.getElementById('details-modal');
+  if (existing) existing.remove();
+
+  const co     = loan.capitalOriginal;
+  const sc     = loan.saldoCapital;
+  const ip     = loan.interesPendiente;
+  const pagado = co - sc;
+  const pct    = co ? Math.min(100, pagado/co*100) : 0;
+  const hist   = loan.pagos || [];
+  const dias   = diasParaMora(loan.proximaMora);
+  const diasLabel = dias !== null ? `${dias} días` : '—';
+
+  const histHTML = hist.length > 0
+    ? `<table class="history-table"><thead><tr><th>Valor</th><th>Fecha</th><th>Tipo</th><th>Nota</th></tr></thead><tbody>
+       ${hist.map(a=>`<tr>
+         <td style="color:var(--success);font-weight:500;font-family:'IBM Plex Mono',monospace">+${cop(a.valor)}</td>
+         <td style="color:var(--text2)">${a.fecha&&a.fecha.includes('-')?fmtDate(a.fecha):a.fecha}</td>
+         <td style="color:var(--text2)">${a.tipo}</td>
+         <td style="color:var(--text3);font-size:11px">${a.nota}</td>
+       </tr>`).join('')}</tbody></table>`
+    : `<div class="history-empty">No hay abonos registrados aún</div>`;
+
+  const div = document.createElement('div');
+  div.id = 'details-modal'; div.className = 'overlay';
+  div.innerHTML = `
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2>Detalles del préstamo</h2>
+        <button class="modal-close" id="det-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-info-box">
+          <div class="lbl">Deudor · desde ${fmtDate(loan.fechaPrestamo)}</div>
+          <div class="val">${loan.deudor}</div>
+        </div>
+        <div class="detail-cards">
+          <div class="detail-card"><div class="lbl">Capital original</div><div class="val">${cop(co)}</div></div>
+          <div class="detail-card"><div class="lbl">Saldo capital</div><div class="val danger">${cop(sc)}</div></div>
+          <div class="detail-card"><div class="lbl">Interés pendiente</div><div class="val" style="color:#d97706">${cop(ip)}</div></div>
+          <div class="detail-card">
+            <div class="lbl">Próxima mora</div>
+            <div class="val" style="color:${dias!==null&&dias<5?'var(--danger)':'var(--text)'};font-size:14px">
+              ${fmtDate(loan.proximaMora)} <span style="font-size:11px;color:var(--text3);font-family:sans-serif">${diasLabel}</span>
+            </div>
+          </div>
+        </div>
+        <div class="detail-total-box">
+          <div class="lbl">Total a cobrar hoy</div>
+          <div class="val">${cop(sc+ip)}</div>
+          <div class="sub">Capital: ${cop(sc)} &nbsp;+&nbsp; Interés: ${cop(ip)}</div>
+        </div>
+        <div class="progress-section">
+          <div class="progress-header"><span>Capital pagado</span><span>${pct.toFixed(1)}%</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="progress-footer"><span>Pagado: ${cop(pagado)}</span><span>Total: ${cop(co)}</span></div>
+        </div>
+        <div class="section-label">Historial de abonos (${hist.length})</div>
+        <div class="history-table-wrap">${histHTML}</div>
+        <div class="form-row" style="margin-top:1rem">
+          <button id="btn-comprobante" class="btn btn-primary">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+            Generar comprobante JPG
+          </button>
+          <button id="det-close-btn" class="btn">Cerrar</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(div);
+  document.getElementById('det-close').onclick     = () => div.remove();
+  document.getElementById('det-close-btn').onclick = () => div.remove();
+  div.addEventListener('click', e => { if (e.target === div) div.remove(); });
+  document.getElementById('btn-comprobante').onclick = () => { div.remove(); generateVoucher(loan); };
+}
+
+/* ══════════════════════════════════════════
+   GENERADOR COMPROBANTE JPG
+══════════════════════════════════════════ */
+function generateVoucher(loan) {
+  const hist   = loan.pagos || [];
+  const co     = loan.capitalOriginal;
+  const sc     = loan.saldoCapital;
+  const ip     = loan.interesPendiente;
+  const pagado = co - sc;
+  const pct    = co ? Math.min(100, pagado/co*100) : 0;
+
+  const W = 740, H = Math.max(960, 780 + hist.length*46 + 60);
+  const canvas = document.createElement('canvas');
+  canvas.width = W*2; canvas.height = H*2;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2,2);
+
+  const pad  = 44;
+  const font = (sz,w) => `${w||400} ${sz}px 'Plus Jakarta Sans',-apple-system,sans-serif`;
+  const mono = (sz,w) => `${w||400} ${sz}px 'IBM Plex Mono',monospace`;
+
+  ctx.fillStyle='#f4f3ef'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,0,0,0.03)'; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=24){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  ctx.fillStyle='#1a4fd6'; ctx.fillRect(0,0,W,90);
+  ctx.fillStyle='rgba(255,255,255,0.06)'; ctx.fillRect(0,0,320,90);
+  ctx.font=font(20,600); ctx.fillStyle='#fff'; ctx.fillText('COMPROBANTE DE DEUDA',pad,38);
+  ctx.font=font(12,400); ctx.fillStyle='rgba(255,255,255,0.72)'; ctx.fillText('Control de Préstamos · Documento informativo',pad,60);
+
+  const now=new Date();
+  const fechaStr=now.toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
+  const horaStr=now.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  const idCode=Math.random().toString(36).substr(2,8).toUpperCase();
+  ctx.font=font(11,400); ctx.fillStyle='rgba(255,255,255,0.65)'; ctx.textAlign='right';
+  ctx.fillText(`Emitido el ${fechaStr} a las ${horaStr}`,W-pad,44);
+  ctx.fillText(`ID: ${idCode}`,W-pad,62); ctx.textAlign='left';
+  ctx.fillStyle='#f59e0b'; ctx.fillRect(0,90,W,4);
+
+  let y=118;
+
+  // Deudor box
+  roundedRect(ctx,pad,y,W-pad*2,66,10,'#e8eefb','#b3c6f5');
+  ctx.font=font(10,600); ctx.fillStyle='#1a4fd6'; ctx.fillText('DEUDOR',pad+16,y+20);
+  ctx.font=font(19,600); ctx.fillStyle='#1240b5';
+  // Manejo de nombre largo - envuelve el texto si es necesario
+  let nombre = loan.deudor;
+  if (nombre.length > 30) {
+    nombre = nombre.substr(0, 28) + '…';
+  }
+  // Si el texto es muy largo, reducir tamaño de fuente
+  if (nombre.length > 25) {
+    ctx.font=font(16,600);
+  }
+  ctx.fillText(nombre,pad+16,y+48);
+  const initials=loan.deudor.split(' ').map(w=>w[0]).join('').toUpperCase().substr(0,2);
+  ctx.fillStyle='#1a4fd6'; ctx.beginPath(); ctx.arc(W-pad-28,y+33,24,0,Math.PI*2); ctx.fill();
+  ctx.font=font(14,600); ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.fillText(initials,W-pad-28,y+38); ctx.textAlign='left';
+  y+=82;
+
+  const cards=[
+    {label:'CAPITAL ORIGINAL',value:cop(co),color:'#1c1b18',bg:'#ffffff',bc:'#e5e3dc'},
+    {label:'SALDO CAPITAL PENDIENTE',value:cop(sc),color:'#b91c1c',bg:'#fef2f2',bc:'#fca5a5'},
+    {label:'INTERÉS PENDIENTE',value:cop(ip),color:'#92400e',bg:'#fffbeb',bc:'#fcd34d'},
+    {label:'TOTAL A COBRAR',value:cop(sc+ip),color:'#1a4fd6',bg:'#e8eefb',bc:'#93c5fd'},
+  ];
+  const cw=(W-pad*2-36)/4;
+  cards.forEach((c,i)=>{
+    const cx=pad+i*(cw+12);
+    roundedRect(ctx,cx,y,cw,68,8,c.bg,c.bc);
+    ctx.font=font(9.5,600); ctx.fillStyle='#9c9a94'; ctx.fillText(c.label,cx+12,y+18);
+    ctx.font=mono(15,600); ctx.fillStyle=c.color; ctx.fillText(c.value,cx+12,y+46);
+  });
+  y+=84;
+
+  roundedRect(ctx,pad,y,W-pad*2,80,10,'#1a4fd6');
+  ctx.font=font(10,600); ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.fillText('DEUDA TOTAL A PAGAR EN ESTE MOMENTO',pad+18,y+20);
+  ctx.font=mono(28,700); ctx.fillStyle='#fff'; ctx.fillText(cop(sc+ip),pad+18,y+56);
+  ctx.font=font(11,400); ctx.fillStyle='rgba(255,255,255,0.6)'; ctx.fillText(`Capital: ${cop(sc)}   +   Interés: ${cop(ip)}`,pad+18,y+72);
+  y+=98;
+
+  roundedRect(ctx,pad,y,W-pad*2,78,8,'#ffffff','#e5e3dc');
+  ctx.font=font(10,600); ctx.fillStyle='#9c9a94'; ctx.fillText('PROGRESO DE PAGO',pad+16,y+20);
+  ctx.font=mono(13,600); ctx.fillStyle='#15803d'; ctx.textAlign='right';
+  ctx.fillText(`${pct.toFixed(1)}% completado`,W-pad-16,y+20); ctx.textAlign='left';
+  const bx=pad+16,bw=W-pad*2-32,bh=10,by=y+30;
+  roundedRect(ctx,bx,by,bw,bh,5,'#e5e3dc');
+  if(pct>0) roundedRect(ctx,bx,by,Math.max(bh,bw*pct/100),bh,5,'#15803d');
+  ctx.font=mono(10,400); ctx.fillStyle='#9c9a94';
+  ctx.fillText(`Pagado: ${cop(pagado)} de ${cop(co)}`,pad+16,y+66);
+  ctx.textAlign='right'; ctx.fillText(`Pendiente: ${cop(sc)}`,W-pad-16,y+66); ctx.textAlign='left';
+  y+=94;
+
+  roundedRect(ctx,pad,y,W-pad*2,56,8,'#fffbeb','#fcd34d');
+  ctx.font=font(10,600); ctx.fillStyle='#92400e'; ctx.fillText('FECHA PRÓXIMA MORA',pad+16,y+18);
+  ctx.font=mono(15,600); ctx.fillStyle='#78350f';
+  ctx.fillText(loan.proximaMora&&loan.proximaMora!=='—'?fmtDate(loan.proximaMora):'No especificada',pad+16,y+42);
+  y+=72;
+
+  ctx.font=font(10,600); ctx.fillStyle='#6b6860'; ctx.fillText('HISTORIAL DE ABONOS',pad,y+14); y+=26;
+
+  if(hist.length===0){
+    roundedRect(ctx,pad,y,W-pad*2,44,8,'#f9f8f5','#e5e3dc');
+    ctx.font=font(12,400); ctx.fillStyle='#9c9a94'; ctx.textAlign='center';
+    ctx.fillText('No hay abonos registrados',W/2,y+27); ctx.textAlign='left'; y+=60;
+  } else {
+    roundedRect(ctx,pad,y,W-pad*2,36,0,'#f9f8f5','#e5e3dc');
+    ctx.font=font(9.5,600); ctx.fillStyle='#9c9a94';
+    ['VALOR','FECHA','TIPO','NOTA'].forEach((h,i)=>{
+      ctx.fillText(h,[pad+16,pad+130,pad+260,pad+380][i],y+22);
+    });
+    y+=36;
+    hist.forEach((a,i)=>{
+      roundedRect(ctx,pad,y,W-pad*2,42,0,i%2===0?'#ffffff':'#f9f8f5');
+      ctx.font=mono(13,500); ctx.fillStyle='#15803d'; ctx.fillText(`+${cop(a.valor)}`,pad+16,y+26);
+      ctx.font=font(12,400); ctx.fillStyle='#6b6860';
+      const fd=a.fecha&&a.fecha.includes('-')?fmtDate(a.fecha):a.fecha;
+      ctx.fillText(fd,pad+130,y+26); ctx.fillText(a.tipo,pad+260,y+26);
+      ctx.fillStyle='#9c9a94';
+      ctx.fillText(a.nota.length>28?a.nota.substr(0,28)+'…':a.nota,pad+380,y+26);
+      y+=42;
+    });
+    ctx.strokeStyle='#e5e3dc'; ctx.lineWidth=1;
+    ctx.strokeRect(pad,y-hist.length*42-36,W-pad*2,hist.length*42+36);
+  }
+  y+=20;
+
+  ctx.fillStyle='#1a4fd6'; ctx.fillRect(0,H-52,W,52);
+  ctx.font=font(10,400); ctx.fillStyle='rgba(255,255,255,0.65)';
+  ctx.fillText('Este comprobante es de carácter informativo y fue generado automáticamente por el sistema.',pad,H-28);
+  ctx.textAlign='right'; ctx.fillStyle='rgba(255,255,255,0.5)';
+  ctx.fillText(`Ref: ${idCode}`,W-pad,H-28); ctx.textAlign='left';
+
+  canvas.toBlob(blob=>{
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=`Comprobante_${loan.deudor.replace(/\s+/g,'_')}_${new Date().toLocaleDateString('es-CO').replace(/\//g,'-')}.jpg`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    notify(`Comprobante de ${loan.deudor} descargado`,'success');
+  },'image/jpeg',0.96);
+}
+
+function roundedRect(ctx,x,y,w,h,r,fill,stroke){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+}
+
+/* ══════════════════════════════════════════
+   EXPORTAR EXCEL
+══════════════════════════════════════════ */
+document.getElementById('btn-export-excel').addEventListener('click', function() {
+  const activos  = state.loans.filter(l=>l.status==='active');
+  const cobrados = state.loans.filter(l=>l.status==='closed');
+  if(!activos.length && !cobrados.length){ notify('No hay préstamos para exportar','warn'); return; }
+
+  const wb = XLSX.utils.book_new();
+
+  if(activos.length){
+    const data=[['Deudor','Capital Original','Saldo Capital','Interés Pendiente','Total a Cobrar','Próx. Mora','Tasa %','Abonos realizados']];
+    activos.forEach(l=>data.push([l.deudor,l.capitalOriginal,l.saldoCapital,l.interesPendiente,l.saldoCapital+l.interesPendiente,fmtDate(l.proximaMora),l.interesRate,l.pagos.length]));
+    const ws=XLSX.utils.aoa_to_sheet(data);
+    ws['!cols']=[{wch:22},{wch:16},{wch:14},{wch:18},{wch:16},{wch:12},{wch:8},{wch:16}];
+    XLSX.utils.book_append_sheet(wb,ws,'Préstamos Activos');
+  }
+  if(cobrados.length){
+    const data2=[['Deudor','Capital Original','Total Cobrado','Fecha Préstamo','Fecha Cierre']];
+    cobrados.forEach(l=>data2.push([l.deudor,l.capitalOriginal,l.pagos.reduce((s,p)=>s+p.valor,0),fmtDate(l.fechaPrestamo),fmtDate(l.fechaCierre)]));
+    const ws2=XLSX.utils.aoa_to_sheet(data2);
+    ws2['!cols']=[{wch:22},{wch:16},{wch:16},{wch:16},{wch:14}];
+    XLSX.utils.book_append_sheet(wb,ws2,'Cobrados');
+  }
+
+  const movementRows = [['Deudor','Fecha abono','Monto abono','A interés','A capital','Sobrante','Notas']];
+  state.loans.forEach(l => {
+    (l.pagos || []).forEach(p => {
+      const monto = p.valor || 0;
+      const tipo = String(p.tipo || '').toLowerCase();
+      const aInteres = tipo.includes('interés') && !tipo.includes('capital') ? monto : 0;
+      const aCapital = tipo.includes('capital') && !tipo.includes('interés') ? monto : 0;
+      movementRows.push([l.deudor, fmtDate(p.fecha), monto, aInteres, aCapital, '', p.nota || '']);
+    });
+  });
+  const ws3 = XLSX.utils.aoa_to_sheet(movementRows);
+  ws3['!cols']=[{wch:22},{wch:16},{wch:14},{wch:12},{wch:12},{wch:12},{wch:24}];
+  XLSX.utils.book_append_sheet(wb,ws3,'Movimientos');
+
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'base64'});
+  const a=document.createElement('a');
+  a.href='data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,'+out;
+  a.download=`Prestamos_${new Date().toLocaleDateString('es-CO').replace(/\//g,'-')}.xlsx`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  notify(`Excel descargado (${activos.length} activos, ${cobrados.length} cobrados)`,'success');
+});
+
+/* ══════════════════════════════════════════
+   MODAL NUEVO PRÉSTAMO
+══════════════════════════════════════════ */
+const loanModal = document.getElementById('loan-modal');
+
+function openLoanModal(){
+  loanModal.style.display='flex';
+  document.getElementById('ln-date').value = new Date().toISOString().split('T')[0];
+  setTimeout(()=>document.getElementById('ln-name').focus(),60);
+}
+function closeLoanModal(){
+  loanModal.style.display='none';
+  ['ln-name','ln-lastname','ln-amount','ln-period','ln-date','ln-note'].forEach(id=>{
+    const el=document.getElementById(id); if(el){el.value='';el.classList.remove('error');}
+  });
+  document.getElementById('ln-interest').value='0';
+  document.getElementById('ln-interest').classList.remove('error');
+  document.getElementById('ln-preview').classList.remove('show');
+  document.getElementById('ln-amount-hint').textContent='';
+  document.getElementById('ln-amount-hint').className='form-hint';
+}
+
+document.getElementById('btn-new-loan').onclick = openLoanModal;
+document.getElementById('ln-close').onclick     = closeLoanModal;
+document.getElementById('ln-cancel').onclick    = closeLoanModal;
+loanModal.addEventListener('click', e=>{ if(e.target===loanModal) closeLoanModal(); });
+
+// Vista previa dinámica con cálculo de interés
+function updatePreview(){
+  const amt      = parseFloat(document.getElementById('ln-amount').value);
+  const interest = parseFloat(document.getElementById('ln-interest').value)||0;
+  const hint     = document.getElementById('ln-amount-hint');
+  const preview  = document.getElementById('ln-preview');
+  
+  if(!amt||amt<=0){ preview.classList.remove('show'); hint.textContent=''; return; }
+  if(amt<10000){ hint.textContent='Monto mínimo: $ 10.000'; hint.className='form-hint danger'; preview.classList.remove('show'); return; }
+  
+  const intAmt=amt*(interest/100);  // Interés = monto * (tasa%)
+  hint.textContent=cop(amt); hint.className='form-hint';
+  document.getElementById('prev-capital').textContent  = cop(amt);
+  document.getElementById('prev-interes').textContent  = cop(intAmt);
+  document.getElementById('prev-total').textContent    = cop(amt+intAmt);
+  preview.classList.add('show');
+}
+document.getElementById('ln-amount').addEventListener('input',updatePreview);
+document.getElementById('ln-interest').addEventListener('input',updatePreview);
+
+document.getElementById('ln-submit').onclick = function(){
+  const name     = document.getElementById('ln-name').value.trim();
+  const lastname = document.getElementById('ln-lastname').value.trim();
+  const amt      = parseFloat(document.getElementById('ln-amount').value);
+  const interest = parseFloat(document.getElementById('ln-interest').value)||0;
+  const period   = document.getElementById('ln-period').value;
+  const date     = document.getElementById('ln-date').value;
+  const nota     = document.getElementById('ln-note').value.trim();
+
+  let valid=true;
+  const mark = id=>{ document.getElementById(id).classList.add('error'); valid=false; };
+  if(!name)      mark('ln-name');
+  if(!lastname)  mark('ln-lastname');
+  if(!period)    mark('ln-period');
+  if(!date)      mark('ln-date');
+  if(!amt||amt<10000){
+    mark('ln-amount');
+    document.getElementById('ln-amount-hint').textContent='Monto mínimo: $ 10.000';
+    document.getElementById('ln-amount-hint').className='form-hint danger';
+  }
+  if(!valid){ notify('Completa todos los campos requeridos','warn'); return; }
+
+  ['ln-name','ln-lastname','ln-amount','ln-period','ln-date'].forEach(id=>document.getElementById(id).classList.remove('error'));
+
+  const dueDate = new Date(date);
+  dueDate.setDate(dueDate.getDate()+parseInt(period));
+  const intAmt = amt*(interest/100);
+
+  const newLoan = {
+  id: state.nextId++,
+  deudor: `${name} ${lastname}`,
+  capitalOriginal: amt,
+  saldoCapital: amt,
+  interesRate: interest,
+  interesPendiente: intAmt,
+  periodo: Number(period),
+  fechaPrestamo: date,
+  proximaMora: dueDate.toISOString().split('T')[0],
+  nota,
+  status: 'active',
+  pagos: [],
+  fechaCierre: null,
+  fechaEliminacion: null,
+  razon: null
+};
+  state.loans.unshift(newLoan);
+  saveState();
+  syncLoanToSheets(newLoan);
+  renderAll();
+  const interesMsg = interest>0 ? ` al ${interest}% (interés: ${cop(intAmt)})` : '';
+  notify(`Préstamo de ${newLoan.deudor} creado — ${cop(amt)}${interesMsg}`,'success');
+  closeLoanModal();
+};
+
+/* ══════════════════════════════════════════
+   INICIO
+══════════════════════════════════════════ */
+renderAll();
+
+
+function renderFinanceChart() {
+
+  const activos = state.loans.filter(
+    l => l.status === 'active'
+  );
+
+  const cobrados = state.loans.filter(
+    l => l.status === 'closed'
+  );
+
+  const capitalActivo = activos.reduce(
+    (s, l) => s + Number(l.saldoCapital || 0),
+    0
+  );
+
+  const intereses = activos.reduce(
+    (s, l) => s + Number(l.interesPendiente || 0),
+    0
+  );
+
+  const recuperado = cobrados.reduce(
+    (s, l) => {
+
+      const total = (l.pagos || []).reduce(
+        (sp, p) => sp + Number(p.valor || 0),
+        0
+      );
+
+      return s + total;
+
+    },
+    0
+  );
+
+  const canvas =
+    document.getElementById('financeChart');
+
+  if (!canvas) return;
+
+  const ctx = canvas.getContext('2d');
+
+  // destruir gráfica anterior
+  if (financeChart) {
+
+    financeChart.destroy();
+
+  }
+
+  financeChart = new Chart(ctx, {
+
+    type: 'doughnut',
+
+    data: {
+
+      labels: [
+
+        'Capital activo',
+        'Intereses pendientes',
+        'Capital recuperado'
+
+      ],
+
+      datasets: [{
+
+        data: [
+
+          capitalActivo,
+          intereses,
+          recuperado
+
+        ],
+
+        backgroundColor: [
+
+          '#3b82f6',
+          '#f59e0b',
+          '#10b981'
+
+        ],
+
+        borderWidth: 0
+
+      }]
+
+    },
+
+    options: {
+
+      responsive: true,
+
+      plugins: {
+
+        legend: {
+
+          position: 'bottom'
+
+        }
+
+      }
+
+    }
+
+  });
+
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</body>
+</html>
